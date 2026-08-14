@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Checkout – Client-Side Validation</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #4f46e5;
+      --error: #dc2626;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 16px;
+    }
+
+    .checkout {
+      background: var(--card);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 36px 32px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    input.invalid {
+      border-color: var(--error);
+    }
+
+    input.invalid:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--error);
+      font-size: 0.8rem;
+      margin-top: 6px;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button[type="submit"]:hover {
+      background: #4338ca;
+    }
+
+    button[type="submit"]:active {
+      transform: scale(0.98);
+    }
+
+    .success-banner {
+      display: none;
+      background: #dcfce7;
+      color: var(--success);
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .success-banner.visible {
+      display: block;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="checkout">
+    <h1>Secure Checkout</h1>
+    <p class="subtitle">Client-side validation with RegEx before any server request.</p>
+
+    <div id="successBanner" class="success-banner">
+      ✓ Form is valid – ready to send to the server.
+    </div>
+
+    <form id="checkoutForm" novalidate>
+      <!-- Email -->
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        <div class="error-msg" id="emailError">
+          Please enter a valid email address (e.g. name@domain.com).
+        </div>
+      </div>
+
+      <!-- Credit Card -->
+      <div class="form-group">
+        <label for="card">Credit card number</label>
+        <input
+          type="text"
+          id="card"
+          name="card"
+          placeholder="1234 5678 9012 3456"
+          inputmode="numeric"
+          autocomplete="cc-number"
+          maxlength="19"
+        />
+        <div class="hint">Must contain exactly 16 digits</div>
+        <div class="error-msg" id="cardError">
+          Credit card must contain exactly 16 digits.
+        </div>
+      </div>
+
+      <!-- Optional name field (no validation required by the problem) -->
+      <div class="form-group">
+        <label for="name">Cardholder name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          placeholder="Jane Doe"
+          autocomplete="cc-name"
+        />
+      </div>
+
+      <button type="submit">Pay Now</button>
+    </form>
+  </div>
+
+  <script>
+    // ============================================================
+    // Client-side validation with RegEx
+    // ============================================================
+
+    const form          = document.getElementById("checkoutForm");
+    const emailInput    = document.getElementById("email");
+    const cardInput     = document.getElementById("card");
+    const emailError    = document.getElementById("emailError");
+    const cardError     = document.getElementById("cardError");
+    const successBanner = document.getElementById("successBanner");
+
+    // --- Regular Expressions ---
+    // Basic but practical email pattern
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    // Exactly 16 digits (spaces and dashes are stripped before testing)
+    const CARD_REGEX = /^\d{16}$/;
+
+    /**
+     * Show / hide an error message and mark the input.
+     */
+    function setError(input, errorEl, show) {
+      if (show) {
+        input.classList.add("invalid");
+        errorEl.classList.add("visible");
+      } else {
+        input.classList.remove("invalid");
+        errorEl.classList.remove("visible");
+      }
+    }
+
+    /**
+     * Validate email field.
+     * @returns {boolean} true if valid
+     */
+    function validateEmail() {
+      const value = emailInput.value.trim();
+      const isValid = EMAIL_REGEX.test(value);
+      setError(emailInput, emailError, !isValid);
+      return isValid;
+    }
+
+    /**
+     * Validate credit-card field.
+     * Strips spaces and dashes, then checks for exactly 16 digits.
+     * @returns {boolean} true if valid
+     */
+    function validateCard() {
+      // Remove common separators so the user can type "1234 5678 9012 3456"
+      const digitsOnly = cardInput.value.replace(/[\s-]/g, "");
+      const isValid = CARD_REGEX.test(digitsOnly);
+      setError(cardInput, cardError, !isValid);
+      return isValid;
+    }
+
+    /**
+     * Optional: format the card number with spaces while typing
+     * (purely cosmetic – validation still works on digits only)
+     */
+    cardInput.addEventListener("input", () => {
+      let value = cardInput.value.replace(/\D/g, "").slice(0, 16);
+      // Insert a space every 4 digits
+      const formatted = value.replace(/(\d{4})(?=\d)/g, "$1 ");
+      cardInput.value = formatted;
+
+      // Live feedback (optional)
+      if (value.length > 0) validateCard();
+    });
+
+    // Live feedback for email as well
+    emailInput.addEventListener("input", () => {
+      if (emailInput.value.length > 0) validateEmail();
+    });
+
+    // ---------- Intercept submit ----------
+    form.addEventListener("submit", (event) => {
+      // 1. Stop the browser from reloading / navigating
+      event.preventDefault();
+
+      // Hide previous success message
+      successBanner.classList.remove("visible");
+
+      // 2. Run all validations
+      const emailOk = validateEmail();
+      const cardOk  = validateCard();
+
+      // 3. If anything failed, stop here (errors are already shown)
+      if (!emailOk || !cardOk) {
+        // Focus the first invalid field for better UX
+        if (!emailOk) emailInput.focus();
+        else if (!cardOk) cardInput.focus();
+        return;
+      }
+
+      // 4. Everything is valid – you would now send the data to the server
+      //    (fetch / XMLHttpRequest / form submission, etc.)
+      successBanner.classList.add("visible");
+
+      // Example of the clean data you would send:
+      const payload = {
+        email: emailInput.value.trim(),
+        card:  cardInput.value.replace(/[\s-]/g, ""), // 16 digits only
+        name:  document.getElementById("name").value.trim()
+      };
+
+      console.log("Valid form data ready for server:", payload);
+
+      // In a real app you would do something like:
+      // fetch("/api/checkout", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify(payload)
+      // });
+    });
+  </script>
+</body>
+</html>

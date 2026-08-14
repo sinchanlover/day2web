@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking App - Idle Logout Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+        }
+
+        p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .timer-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #81c784;
+            margin: 25px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status {
+            font-size: 0.95rem;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .warning {
+            color: #ffb74d;
+            font-weight: 500;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 28px;
+            font-size: 1rem;
+            background: #4fc3f7;
+            color: #00334d;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #29b6f6;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Secure Banking Portal</h1>
+        <p>This page demonstrates an automatic logout feature for security.</p>
+        <p>If you remain inactive for <strong>5 minutes</strong>, you will be redirected to the logout page.</p>
+        
+        <div class="timer-display" id="countdown">05:00</div>
+        
+        <div class="status">
+            Move your mouse, press a key, or click anywhere to reset the timer.
+        </div>
+
+        <button id="simulateBtn">Simulate Activity</button>
+    </div>
+
+    <script>
+        // Idle timeout: 5 minutes = 300000 milliseconds
+        const IDLE_TIMEOUT = 5 * 60 * 1000; // 300000 ms
+
+        let idleTimer = null;
+        let remainingTime = IDLE_TIMEOUT;
+        let countdownInterval = null;
+
+        // Function to perform logout (redirect)
+        function logout() {
+            window.location.href = "logout.html";
+        }
+
+        // Reset the idle timer
+        function resetIdleTimer() {
+            // Clear existing timers
+            if (idleTimer) {
+                clearTimeout(idleTimer);
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+
+            // Reset remaining time
+            remainingTime = IDLE_TIMEOUT;
+            updateCountdownDisplay();
+
+            // Start a new idle timeout
+            idleTimer = setTimeout(logout, IDLE_TIMEOUT);
+
+            // Start countdown display (updates every second)
+            countdownInterval = setInterval(() => {
+                remainingTime -= 1000;
+                if (remainingTime <= 0) {
+                    remainingTime = 0;
+                    clearInterval(countdownInterval);
+                }
+                updateCountdownDisplay();
+            }, 1000);
+        }
+
+        // Update the visible countdown
+        function updateCountdownDisplay() {
+            const totalSeconds = Math.max(0, Math.floor(remainingTime / 1000));
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            document.getElementById("countdown").textContent =
+                String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+        }
+
+        // Events that count as user activity
+        const activityEvents = ["mousemove", "keypress", "click", "touchstart", "scroll"];
+
+        // Attach event listeners
+        activityEvents.forEach(event => {
+            document.addEventListener(event, resetIdleTimer, { passive: true });
+        });
+
+        // Optional: button to manually trigger activity
+        document.getElementById("simulateBtn").addEventListener("click", resetIdleTimer);
+
+        // Initialize the timer when the page loads
+        resetIdleTimer();
+    </script>
+</body>
+</html>
